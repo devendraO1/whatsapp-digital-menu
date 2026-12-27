@@ -64,7 +64,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and click **Initialize My Shop**. Then use **Preview Menu** to see what a customer sees.
+Vite prints the address in the terminal, usually `http://localhost:5173/`. Open that exact address and click **Initialize My Shop**. Then use **Preview Menu** to see what a customer sees.
+
+If the page does not load:
+- `localhost` means your own computer. The address only works while `npm run dev` is running there, so it cannot be opened from GitHub, another device or a copied link.
+- If port 5173 is busy, Vite uses the next free one. Always use the address from the terminal.
+- The menu link and QR code in the dashboard also point to `localhost` while you run locally, so a phone cannot open them. See the first limitation below.
 
 | Script | What it does |
 | --- | --- |

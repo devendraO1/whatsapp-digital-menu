@@ -189,6 +189,9 @@ const AdminDashboard: React.FC = () => {
                 </button>
               </div>
               <p className="mt-4 text-[10px] text-gray-400 font-mono break-all text-center px-4">{customerUrl}</p>
+              <p className="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 text-center">
+                Demo mode: your menu is saved in this browser only, so this link and QR code work here, not on other devices.
+              </p>
             </div>
           </div>
 
