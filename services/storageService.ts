@@ -1,17 +1,28 @@
-
 import { Shop, MenuItem } from '../types';
 
 const SHOPS_KEY = 'whatsapp_menu_shops';
 const ITEMS_KEY = 'whatsapp_menu_items';
 
-// Helper to simulate async database calls
-const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+// Reads a JSON array from localStorage. Bad or missing data gives an empty list.
+function readList<T>(key: string): T[] {
+  try {
+    const data = localStorage.getItem(key);
+    const parsed = data ? JSON.parse(data) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
+function writeList<T>(key: string, list: T[]): void {
+  localStorage.setItem(key, JSON.stringify(list));
+}
+
+// Every method is async even though localStorage is synchronous. The app only
+// depends on this interface, so a real backend can replace this file later.
 export const storageService = {
   async getShops(): Promise<Shop[]> {
-    await delay(300);
-    const data = localStorage.getItem(SHOPS_KEY);
-    return data ? JSON.parse(data) : [];
+    return readList<Shop>(SHOPS_KEY);
   },
 
   async getShopBySlug(slug: string): Promise<Shop | undefined> {
@@ -27,38 +38,30 @@ export const storageService = {
     } else {
       shops.push(shop);
     }
-    localStorage.setItem(SHOPS_KEY, JSON.stringify(shops));
+    writeList(SHOPS_KEY, shops);
   },
 
   async getMenuItems(shopId: string): Promise<MenuItem[]> {
-    await delay(300);
-    const data = localStorage.getItem(ITEMS_KEY);
-    const allItems: MenuItem[] = data ? JSON.parse(data) : [];
-    return allItems.filter(item => item.shopId === shopId);
+    return readList<MenuItem>(ITEMS_KEY).filter(item => item.shopId === shopId);
   },
 
   async saveMenuItem(item: MenuItem): Promise<void> {
-    const data = localStorage.getItem(ITEMS_KEY);
-    const allItems: MenuItem[] = data ? JSON.parse(data) : [];
+    const allItems = readList<MenuItem>(ITEMS_KEY);
     const index = allItems.findIndex(i => i.id === item.id);
-    
     if (index > -1) {
       allItems[index] = item;
     } else {
       allItems.push(item);
     }
-    localStorage.setItem(ITEMS_KEY, JSON.stringify(allItems));
+    writeList(ITEMS_KEY, allItems);
   },
 
   async deleteMenuItem(id: string): Promise<void> {
-    const data = localStorage.getItem(ITEMS_KEY);
-    const allItems: MenuItem[] = data ? JSON.parse(data) : [];
-    const filtered = allItems.filter(i => i.id !== id);
-    localStorage.setItem(ITEMS_KEY, JSON.stringify(filtered));
+    writeList(ITEMS_KEY, readList<MenuItem>(ITEMS_KEY).filter(i => i.id !== id));
   },
 
   // Seed initial demo data
-  async seedDemoData() {
+  async seedDemoData(): Promise<void> {
     const shops = await this.getShops();
     if (shops.length === 0) {
       const demoShop: Shop = {
@@ -76,7 +79,7 @@ export const storageService = {
         { id: '3', shopId: demoShop.id, name: 'Samosa (2pcs)', price: 40, category: 'Snacks', description: 'Crispy fried pastries with potato filling', isAvailable: true },
         { id: '4', shopId: demoShop.id, name: 'Paneer Pakora', price: 80, category: 'Snacks', description: 'Fried cottage cheese fritters', isAvailable: true },
       ];
-      
+
       for (const item of demoItems) {
         await this.saveMenuItem(item);
       }
