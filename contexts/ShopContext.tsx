@@ -1,8 +1,8 @@
-
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, getDocs, doc } from 'firebase/firestore';
-import { db } from '../firebase';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { storageService } from '../services/storageService';
 import { Shop, MenuItem, CartItem } from '../types';
+
+const CART_KEY = 'wa_menu_cart';
 
 interface ShopContextType {
   shop: Shop | null;
@@ -16,55 +16,65 @@ interface ShopContextType {
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
+// A corrupted or hand-edited value in storage must not crash the app.
+const loadCart = (): CartItem[] => {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [shop, setShop] = useState<Shop | null>(null);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cart, setCart] = useState<CartItem[]>(loadCart);
+  // Starts true so the menu page shows "Loading" instead of flashing "not found".
+  const [loading, setLoading] = useState(true);
 
-  // Persistence: Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem('wa_menu_cart');
-    if (savedCart) setCart(JSON.parse(savedCart));
-  }, []);
-
-  // Sync cart to localStorage
-  useEffect(() => {
-    localStorage.setItem('wa_menu_cart', JSON.stringify(cart));
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch (error) {
+      // Storage can be full or blocked (private mode). The cart still works in memory.
+      console.warn('Could not save the cart:', error);
+    }
   }, [cart]);
 
-  const setShopBySlug = async (slug: string) => {
+  const setShopBySlug = useCallback(async (slug: string) => {
     setLoading(true);
     try {
-      const q = query(collection(db, 'shops'), where('slug', '==', slug));
-      const querySnapshot = await getDocs(q);
-      
-      if (!querySnapshot.empty) {
-        const shopDoc = querySnapshot.docs[0];
-        const shopData = { id: shopDoc.id, ...shopDoc.data() } as Shop;
-        setShop(shopData);
-
-        // Real-time listener for the sub-collection 'menu'
-        const menuQuery = collection(db, `shops/${shopDoc.id}/menu`);
-        const unsubscribe = onSnapshot(menuQuery, (snapshot) => {
-          const items = snapshot.docs.map(doc => ({
-            id: doc.id,
-            shopId: shopDoc.id,
-            ...doc.data()
-          })) as MenuItem[];
-          setMenuItems(items);
-        });
-
-        return () => unsubscribe();
-      } else {
+      const found = await storageService.getShopBySlug(slug);
+      if (!found) {
         setShop(null);
+        setMenuItems([]);
+        return;
       }
+
+      const items = await storageService.getMenuItems(found.id);
+      setShop(found);
+      setMenuItems(items);
+
+      // Keep a saved cart in sync with the current menu: drop lines from other
+      // shops, items that were deleted or marked sold out, and refresh prices.
+      setCart(prev =>
+        prev.flatMap(line => {
+          const current = items.find(i => i.id === line.id);
+          return line.shopId === found.id && current?.isAvailable
+            ? [{ ...current, quantity: line.quantity }]
+            : [];
+        })
+      );
     } catch (error) {
-      console.error("Error fetching shop:", error);
+      console.error('Error loading shop:', error);
+      setShop(null);
+      setMenuItems([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const updateCart = (item: MenuItem, delta: number) => {
     setCart(prev => {
@@ -72,7 +82,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (existing) {
         const newQty = existing.quantity + delta;
         if (newQty <= 0) return prev.filter(i => i.id !== item.id);
-        return prev.map(i => i.id === item.id ? { ...i, quantity: newQty } : i);
+        return prev.map(i => (i.id === item.id ? { ...i, quantity: newQty } : i));
       }
       if (delta > 0) return [...prev, { ...item, quantity: 1 }];
       return prev;
@@ -82,15 +92,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearCart = () => setCart([]);
 
   return (
-    <ShopContext.Provider value={{ 
-      shop, 
-      menuItems, 
-      cart, 
-      loading, 
-      setShopBySlug, 
-      updateCart, 
-      clearCart 
-    }}>
+    <ShopContext.Provider
+      value={{ shop, menuItems, cart, loading, setShopBySlug, updateCart, clearCart }}
+    >
       {children}
     </ShopContext.Provider>
   );

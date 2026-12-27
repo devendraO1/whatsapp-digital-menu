@@ -12,7 +12,7 @@ const MenuPage: React.FC = () => {
 
   useEffect(() => {
     if (slug) setShopBySlug(slug);
-  }, [slug]);
+  }, [slug, setShopBySlug]);
 
   const categories = useMemo(() => {
     const cats = ['All', ...new Set(menuItems.map(item => item.category))];

@@ -68,7 +68,7 @@ const AdminDashboard: React.FC = () => {
     e.preventDefault();
     if (shop && newItem.name && newItem.price) {
       const item: MenuItem = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: Math.random().toString(36).slice(2, 11),
         shopId: shop.id,
         name: newItem.name,
         price: Number(newItem.price),
@@ -285,7 +285,7 @@ const AdminDashboard: React.FC = () => {
       {/* Item Form Modal */}
       {showItemForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
             <div className="p-6 border-b flex justify-between items-center bg-gray-50">
               <h3 className="text-xl font-bold">Create New Item</h3>
               <button onClick={() => setShowItemForm(false)} className="p-2 hover:bg-gray-200 rounded-full transition-colors">✕</button>
