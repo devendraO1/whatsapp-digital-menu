@@ -1,23 +1,35 @@
 {
-  "name": "copy-of-whatsapp-menu-&-ordering-system",
+  "name": "whatsapp-digital-menu",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "QR-code digital menu for small food businesses. Customers browse the menu and send their order on WhatsApp.",
+  "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devendraO1/whatsapp-digital-menu.git"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "react-router-dom": "^7.11.0",
-    "qrcode.react": "^4.2.0",
-    "firebase": "^12.7.0"
+    "react-router-dom": "^7.11.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.19",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }
